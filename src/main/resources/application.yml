@@ -11,6 +11,9 @@ spring:
     hikari:
       # Fail fast when the database is down (default: 30 s).
       connection-timeout: 5000
+      data-source-properties:
+        # Constraint errors would otherwise log row values, such as supplier documents.
+        logServerErrorDetail: false
   jpa:
     hibernate:
       ddl-auto: validate
