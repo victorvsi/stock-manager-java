@@ -15,7 +15,7 @@ Inventory management REST API built with Java, Spring Boot and PostgreSQL, featu
 
 Stock Manager is a backend for small retail businesses that need to track products, suppliers and stock levels. Entries and exits are recorded as an immutable movement history, and the current balance of each product is kept consistent with that history inside a single database transaction.
 
-Categories, products, suppliers and stock movements are implemented. Stock queries and reports are listed in the [Roadmap](#roadmap).
+The API covers categories, products, suppliers, stock movements, stock queries and basic reports. Planned work is listed in the [Roadmap](#roadmap).
 
 ## Features
 
@@ -26,6 +26,10 @@ Categories, products, suppliers and stock movements are implemented. Stock queri
 - Row locking on exits: simultaneous requests cannot take the stock below zero.
 - New products start with zero stock; the balance changes only through stock movements.
 - Products with movements cannot be deleted or change their unit.
+- Low-stock detection for active products at or below their minimum.
+- Movement history, general or per product, filtered by type, supplier and period.
+- Reports: stock summary, shortages and movement totals per product.
+- Paginated lists with a stable order; products can be searched, filtered and sorted.
 - Quantities stored as exact decimals with three places; values with more decimals are rejected.
 - Errors returned as Problem Details (RFC 9457) with field-level validation messages.
 - OpenAPI document and Swagger UI.
@@ -124,25 +128,54 @@ All endpoints are under `/api/v1`. The OpenAPI document is served at `/v3/api-do
 | Method | Path | Description | Success | Errors |
 |---|---|---|---|---|
 | `POST` | `/categories` | Create a category | `201` | `400`, `409` duplicate name |
-| `GET` | `/categories` | List categories by name | `200` | |
+| `GET` | `/categories` | List categories by name | `200` | `400` |
 | `GET` | `/categories/{id}` | Get a category | `200` | `404` |
 | `PUT` | `/categories/{id}` | Update a category | `200` | `400`, `404`, `409` |
 | `DELETE` | `/categories/{id}` | Delete an unused category | `204` | `404`, `409` category has products |
 | `POST` | `/products` | Create a product with zero stock | `201` | `400`, `404` category, `409` duplicate SKU |
-| `GET` | `/products` | List products by name | `200` | |
+| `GET` | `/products` | List products, with search, filters and sort | `200` | `400` |
+| `GET` | `/products/low-stock` | List active products at or below the minimum stock | `200` | `400` |
 | `GET` | `/products/{id}` | Get a product | `200` | `404` |
 | `PUT` | `/products/{id}` | Update product data, except stock and status | `200` | `400`, `404`, `409` |
 | `PATCH` | `/products/{id}/status` | Activate or deactivate a product | `200` | `400`, `404`, `409` concurrent change |
 | `DELETE` | `/products/{id}` | Delete a product without movements | `204` | `404`, `409` product has movements |
 | `POST` | `/suppliers` | Create a supplier | `201` | `400`, `409` duplicate document |
-| `GET` | `/suppliers` | List suppliers by name | `200` | |
+| `GET` | `/suppliers` | List suppliers by name | `200` | `400` |
 | `GET` | `/suppliers/{id}` | Get a supplier | `200` | `404` |
 | `PUT` | `/suppliers/{id}` | Update supplier data, except status | `200` | `400`, `404`, `409` |
 | `PATCH` | `/suppliers/{id}/status` | Activate or deactivate a supplier | `200` | `400`, `404` |
 | `POST` | `/movements/entries` | Register a stock entry, with an optional supplier | `201` | `400`, `404`, `409` inactive product or supplier |
 | `POST` | `/movements/exits` | Register a stock exit | `201` | `400`, `404`, `409` insufficient stock or inactive product |
+| `GET` | `/movements` | List movements, newest first | `200` | `400` |
 | `GET` | `/movements/{id}` | Get a movement | `200` | `404` |
+| `GET` | `/products/{id}/movements` | List the movements of a product | `200` | `400`, `404` |
+| `GET` | `/reports/summary` | Active and low-stock products, movements in the period, five lowest balances | `200` | `400` |
+| `GET` | `/reports/low-stock` | Shortage of each low-stock product, largest first | `200` | `400` |
+| `GET` | `/reports/movements` | Entry and exit totals per product in the period | `200` | `400` |
 | `GET` | `/health` | Application and database status | `200` | `503` database unreachable |
+
+### Query parameters
+
+| Endpoints | Parameters |
+|---|---|
+| All lists, `/reports/low-stock`, `/reports/movements` | `page` (from 0), `size` (1 to 100, default 20) |
+| `/products` | `search` (name or SKU), `categoryId`, `active`, `sort` (`NAME`, `SKU`, `STOCK`, `CREATED_AT`), `direction` (`ASC`, `DESC`) |
+| `/movements`, `/products/{id}/movements` | `type` (`ENTRY`, `EXIT`), `supplierId`, `from`, `to`, `direction`; `/movements` also accepts `productId` |
+| `/reports/summary`, `/reports/movements` | `from`, `to` |
+
+`from` is inclusive and `to` is exclusive. Both require an offset, such as `2026-12-01T00:00:00-03:00` or `2026-12-01T03:00:00Z`; a `+` in the offset must be sent as `%2B`.
+
+```bash
+curl "http://localhost:8080/api/v1/movements?type=EXIT&from=2026-12-01T00:00:00-03:00&to=2027-01-01T00:00:00-03:00"
+```
+
+Paginated responses have the same structure:
+
+```json
+{ "items": [], "page": 0, "size": 20, "totalItems": 0, "totalPages": 0 }
+```
+
+### Identifiers and errors
 
 SKUs are stored in uppercase and compared without regard to case. Units: `UN`, `KG`, `G`, `L`, `ML`, `M`, `M2`, `M3`, `CX`, `PCT`. Supplier documents are stored without punctuation, so `12.345.678/0001-90` and `12345678000190` are the same document. Error responses use Problem Details; see [error handling](docs/architecture/README.md#error-handling).
 
@@ -168,6 +201,7 @@ src/main/java/com/victorvsi/stockmanager/
 ├── product/           controller, service, repository, entity, dto
 ├── supplier/          controller, service, repository, entity, dto
 ├── movement/          controller, service, repository, entity, dto
+├── report/            controller, service, repository, dto
 ├── health/            Health endpoint
 └── common/            Exception handling, OpenAPI configuration, normalization helpers
 src/main/resources/
@@ -193,15 +227,15 @@ compose.yaml           Local PostgreSQL
 - [x] OpenAPI documentation
 - [x] Suppliers
 - [x] Stock entries and exits with transactional balance updates and concurrency control
-- [ ] Stock queries, low-stock detection and reports
-- [ ] Pagination and filters
+- [x] Stock queries, low-stock detection and reports
+- [x] Pagination and filters
 - [ ] Code formatting, coverage and CI
 
 ## Known limitations
 
-- Movements can be read only by ID; listing and filtering are not implemented.
 - Supplier documents are not validated against CPF or CNPJ check digits.
-- Lists return all records; there is no pagination.
+- Product search scans the table; there is no text index.
+- The figures in the stock summary come from separate queries, so a movement registered at the same moment may appear in only some of them.
 - Concurrent updates are detected only within the server: the API does not expose versions or ETags, so a client can overwrite changes made after it last read a resource.
 - No continuous integration workflow yet.
 ## License

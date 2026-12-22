@@ -1,13 +1,16 @@
 package com.victorvsi.stockmanager.product.controller;
 
+import com.victorvsi.stockmanager.common.page.PageQuery;
+import com.victorvsi.stockmanager.common.page.PageResponse;
+import com.victorvsi.stockmanager.product.dto.ProductFilter;
 import com.victorvsi.stockmanager.product.dto.ProductRequest;
 import com.victorvsi.stockmanager.product.dto.ProductResponse;
 import com.victorvsi.stockmanager.product.dto.ProductStatusRequest;
 import com.victorvsi.stockmanager.product.service.ProductService;
 import jakarta.validation.Valid;
 import java.net.URI;
-import java.util.List;
 import java.util.UUID;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -43,8 +46,14 @@ public class ProductController {
     }
 
     @GetMapping
-    public List<ProductResponse> findAll() {
-        return productService.findAll();
+    public PageResponse<ProductResponse> findAll(
+            @ParameterObject @Valid ProductFilter filter, @ParameterObject @Valid PageQuery page) {
+        return productService.findAll(filter, page);
+    }
+
+    @GetMapping("/low-stock")
+    public PageResponse<ProductResponse> findLowStock(@ParameterObject @Valid PageQuery page) {
+        return productService.findLowStock(page);
     }
 
     @GetMapping("/{id}")

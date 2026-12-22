@@ -2,15 +2,17 @@ package com.victorvsi.stockmanager.supplier.service;
 
 import com.victorvsi.stockmanager.common.exception.BusinessRuleException;
 import com.victorvsi.stockmanager.common.exception.ResourceNotFoundException;
+import com.victorvsi.stockmanager.common.page.PageQuery;
+import com.victorvsi.stockmanager.common.page.PageResponse;
 import com.victorvsi.stockmanager.common.text.TextNormalizer;
 import com.victorvsi.stockmanager.supplier.dto.SupplierRequest;
 import com.victorvsi.stockmanager.supplier.dto.SupplierResponse;
 import com.victorvsi.stockmanager.supplier.dto.SupplierStatusRequest;
 import com.victorvsi.stockmanager.supplier.entity.Supplier;
 import com.victorvsi.stockmanager.supplier.repository.SupplierRepository;
-import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,10 +40,9 @@ public class SupplierService {
         return SupplierResponse.from(supplierRepository.saveAndFlush(supplier));
     }
 
-    public List<SupplierResponse> findAll() {
-        return supplierRepository.findAllByOrderByNameAsc().stream()
-                .map(SupplierResponse::from)
-                .toList();
+    public PageResponse<SupplierResponse> findAll(PageQuery page) {
+        return PageResponse.from(
+                supplierRepository.findAll(page.sortedBy(Sort.Direction.ASC, "name")), SupplierResponse::from);
     }
 
     public SupplierResponse findById(UUID id) {

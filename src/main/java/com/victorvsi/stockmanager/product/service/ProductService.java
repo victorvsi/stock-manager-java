@@ -4,15 +4,19 @@ import com.victorvsi.stockmanager.category.entity.Category;
 import com.victorvsi.stockmanager.category.repository.CategoryRepository;
 import com.victorvsi.stockmanager.common.exception.BusinessRuleException;
 import com.victorvsi.stockmanager.common.exception.ResourceNotFoundException;
+import com.victorvsi.stockmanager.common.page.PageQuery;
+import com.victorvsi.stockmanager.common.page.PageResponse;
 import com.victorvsi.stockmanager.common.text.TextNormalizer;
+import com.victorvsi.stockmanager.product.dto.ProductFilter;
 import com.victorvsi.stockmanager.product.dto.ProductRequest;
 import com.victorvsi.stockmanager.product.dto.ProductResponse;
 import com.victorvsi.stockmanager.product.dto.ProductStatusRequest;
 import com.victorvsi.stockmanager.product.entity.Product;
 import com.victorvsi.stockmanager.product.repository.ProductRepository;
-import java.util.List;
+import com.victorvsi.stockmanager.product.repository.ProductSpecifications;
 import java.util.Locale;
 import java.util.UUID;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,10 +48,17 @@ public class ProductService {
         return ProductResponse.from(productRepository.saveAndFlush(product));
     }
 
-    public List<ProductResponse> findAll() {
-        return productRepository.findAllByOrderByNameAsc().stream()
-                .map(ProductResponse::from)
-                .toList();
+    public PageResponse<ProductResponse> findAll(ProductFilter filter, PageQuery page) {
+        return PageResponse.from(
+                productRepository.findAll(
+                        ProductSpecifications.matching(filter),
+                        page.sortedBy(filter.direction(), filter.sort().property())),
+                ProductResponse::from);
+    }
+
+    public PageResponse<ProductResponse> findLowStock(PageQuery page) {
+        return PageResponse.from(
+                productRepository.findLowStock(page.sortedBy(Sort.Direction.ASC, "name")), ProductResponse::from);
     }
 
     public ProductResponse findById(UUID id) {

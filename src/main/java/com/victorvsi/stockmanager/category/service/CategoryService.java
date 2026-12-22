@@ -6,9 +6,11 @@ import com.victorvsi.stockmanager.category.entity.Category;
 import com.victorvsi.stockmanager.category.repository.CategoryRepository;
 import com.victorvsi.stockmanager.common.exception.BusinessRuleException;
 import com.victorvsi.stockmanager.common.exception.ResourceNotFoundException;
+import com.victorvsi.stockmanager.common.page.PageQuery;
+import com.victorvsi.stockmanager.common.page.PageResponse;
 import com.victorvsi.stockmanager.common.text.TextNormalizer;
-import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,10 +34,9 @@ public class CategoryService {
         return CategoryResponse.from(categoryRepository.saveAndFlush(category));
     }
 
-    public List<CategoryResponse> findAll() {
-        return categoryRepository.findAllByOrderByNameAsc().stream()
-                .map(CategoryResponse::from)
-                .toList();
+    public PageResponse<CategoryResponse> findAll(PageQuery page) {
+        return PageResponse.from(
+                categoryRepository.findAll(page.sortedBy(Sort.Direction.ASC, "name")), CategoryResponse::from);
     }
 
     public CategoryResponse findById(UUID id) {

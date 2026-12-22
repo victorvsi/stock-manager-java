@@ -2,12 +2,17 @@ package com.victorvsi.stockmanager.movement.service;
 
 import com.victorvsi.stockmanager.common.exception.BusinessRuleException;
 import com.victorvsi.stockmanager.common.exception.ResourceNotFoundException;
+import com.victorvsi.stockmanager.common.page.PageQuery;
+import com.victorvsi.stockmanager.common.page.PageResponse;
 import com.victorvsi.stockmanager.common.text.TextNormalizer;
+import com.victorvsi.stockmanager.common.time.PeriodQuery;
 import com.victorvsi.stockmanager.movement.dto.StockEntryRequest;
 import com.victorvsi.stockmanager.movement.dto.StockExitRequest;
+import com.victorvsi.stockmanager.movement.dto.StockMovementFilter;
 import com.victorvsi.stockmanager.movement.dto.StockMovementResponse;
 import com.victorvsi.stockmanager.movement.entity.StockMovement;
 import com.victorvsi.stockmanager.movement.repository.StockMovementRepository;
+import com.victorvsi.stockmanager.movement.repository.StockMovementSpecifications;
 import com.victorvsi.stockmanager.product.entity.Product;
 import com.victorvsi.stockmanager.product.repository.ProductRepository;
 import com.victorvsi.stockmanager.supplier.entity.Supplier;
@@ -54,6 +59,24 @@ public class StockMovementService {
                 .findById(id)
                 .map(StockMovementResponse::from)
                 .orElseThrow(() -> new ResourceNotFoundException("Stock movement", id));
+    }
+
+    /** {@code productId} may be {@code null} to include every product. */
+    public PageResponse<StockMovementResponse> findAll(
+            UUID productId, StockMovementFilter filter, PeriodQuery period, PageQuery page) {
+        return PageResponse.from(
+                stockMovementRepository.findAll(
+                        StockMovementSpecifications.matching(productId, filter, period.toPeriod()),
+                        page.sortedBy(filter.direction(), "createdAt")),
+                StockMovementResponse::from);
+    }
+
+    public PageResponse<StockMovementResponse> findByProduct(
+            UUID productId, StockMovementFilter filter, PeriodQuery period, PageQuery page) {
+        if (!productRepository.existsById(productId)) {
+            throw new ResourceNotFoundException("Product", productId);
+        }
+        return findAll(productId, filter, period, page);
     }
 
     private StockMovementResponse save(StockMovement movement) {

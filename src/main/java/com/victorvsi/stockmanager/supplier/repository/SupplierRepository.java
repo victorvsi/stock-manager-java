@@ -2,7 +2,6 @@ package com.victorvsi.stockmanager.supplier.repository;
 
 import com.victorvsi.stockmanager.supplier.entity.Supplier;
 import jakarta.persistence.LockModeType;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,8 +10,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface SupplierRepository extends JpaRepository<Supplier, UUID> {
-
-    List<Supplier> findAllByOrderByNameAsc();
 
     boolean existsByDocument(String document);
 

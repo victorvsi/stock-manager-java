@@ -43,8 +43,8 @@ class SupplierIntegrationTest extends AbstractIntegrationTest {
 
         mockMvc.perform(get("/api/v1/suppliers"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].name").value("Acme"));
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].name").value("Acme"));
     }
 
     @Test
