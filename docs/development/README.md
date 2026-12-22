@@ -76,4 +76,8 @@ Mockito is loaded as a Java agent by Surefire, configured in `pom.xml`.
 
 JaCoCo writes the coverage report to `target/site/jacoco/index.html`. The build fails when total line or branch coverage is below 80%.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs `spotless:check` and `verify` on JDK 21 for every pull request and every push to `main`. The integration tests use the Docker engine of the runner.
+
 [Back to README](../../README.md)

@@ -1,6 +1,5 @@
 package com.victorvsi.stockmanager.common.text;
 
-/** Regular expressions for {@code @Pattern} on free-text request fields. */
 public final class TextPatterns {
 
     /**
@@ -9,7 +8,6 @@ public final class TextPatterns {
      */
     public static final String REQUIRED_TEXT = "(?U)(?s)[^\\x00]*\\S[^\\x00]*";
 
-    /** No NUL character. */
     public static final String OPTIONAL_TEXT = "(?s)[^\\x00]*";
 
     public static final String REQUIRED_TEXT_MESSAGE = "must contain visible characters and no null characters";

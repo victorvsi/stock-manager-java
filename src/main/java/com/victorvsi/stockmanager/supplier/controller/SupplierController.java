@@ -6,10 +6,12 @@ import com.victorvsi.stockmanager.supplier.dto.SupplierRequest;
 import com.victorvsi.stockmanager.supplier.dto.SupplierResponse;
 import com.victorvsi.stockmanager.supplier.dto.SupplierStatusRequest;
 import com.victorvsi.stockmanager.supplier.service.SupplierService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -18,10 +20,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
+@Tag(name = "Suppliers")
 @RequestMapping("/api/v1/suppliers")
 public class SupplierController {
 
@@ -32,6 +36,7 @@ public class SupplierController {
     }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public ResponseEntity<SupplierResponse> create(@Valid @RequestBody SupplierRequest request) {
         SupplierResponse created = supplierService.create(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()

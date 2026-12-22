@@ -15,7 +15,6 @@ import org.springframework.data.repository.query.Param;
 
 public interface ProductRepository extends JpaRepository<Product, UUID> {
 
-    // Fetches categories in the same query (avoids N+1).
     @EntityGraph(attributePaths = "category")
     Page<Product> findAll(Specification<Product> specification, Pageable pageable);
 
@@ -32,7 +31,6 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @Query("select p from Product p where p.id = :id")
     Optional<Product> findByIdForUpdate(@Param("id") UUID id);
 
-    // JPQL avoids a compile-time dependency on the movement package.
     @Query("select count(m) > 0 from StockMovement m where m.product.id = :productId")
     boolean hasMovements(@Param("productId") UUID productId);
 }

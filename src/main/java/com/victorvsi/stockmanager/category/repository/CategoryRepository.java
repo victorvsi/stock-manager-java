@@ -12,7 +12,6 @@ public interface CategoryRepository extends JpaRepository<Category, UUID> {
 
     boolean existsByNameIgnoreCaseAndIdNot(String name, UUID id);
 
-    // JPQL avoids a compile-time dependency on the product package.
     @Query("select count(p) > 0 from Product p where p.category.id = :categoryId")
     boolean hasProducts(@Param("categoryId") UUID categoryId);
 }

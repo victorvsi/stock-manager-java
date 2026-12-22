@@ -7,6 +7,8 @@ import com.victorvsi.stockmanager.product.dto.ProductRequest;
 import com.victorvsi.stockmanager.product.dto.ProductResponse;
 import com.victorvsi.stockmanager.product.dto.ProductStatusRequest;
 import com.victorvsi.stockmanager.product.service.ProductService;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
+@Tag(name = "Products")
 @RequestMapping("/api/v1/products")
 public class ProductController {
 
@@ -36,6 +39,8 @@ public class ProductController {
     }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @ApiResponse(responseCode = "404", description = "Not Found")
     public ResponseEntity<ProductResponse> create(@Valid @RequestBody ProductRequest request) {
         ProductResponse created = productService.create(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()

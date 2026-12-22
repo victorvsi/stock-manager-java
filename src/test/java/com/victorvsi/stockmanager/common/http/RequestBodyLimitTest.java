@@ -102,7 +102,6 @@ class RequestBodyLimitTest {
         verifyNoInteractions(supplierService);
     }
 
-    // It would read whole form bodies into memory before the limit applies.
     @Test
     void formContentFilterIsDisabled() {
         assertThat(context.getBeanProvider(FormContentFilter.class).stream()).isEmpty();

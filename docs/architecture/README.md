@@ -161,7 +161,7 @@ Quantities use `NUMERIC(12,3)` and `BigDecimal` ([ADR 0003](../adr/0003-store-qu
 | Status | Cause |
 |---|---|
 | `400` | Invalid field, malformed JSON, unknown or numeric enum value, invalid UUID |
-| `404` | Resource in the path, or a referenced category, does not exist |
+| `404` | Resource in the path, or a referenced category, product or supplier, does not exist |
 | `405` | Method not supported by the resource, such as `DELETE` on a supplier |
 | `409` | Business rule violation, concurrent modification of the same product or supplier, or a database constraint rejected a concurrent write |
 | `413` | Request body larger than 64 KiB |

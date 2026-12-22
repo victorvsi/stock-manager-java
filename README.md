@@ -13,28 +13,48 @@ Inventory management REST API built with Java, Spring Boot and PostgreSQL, featu
 
 ## Overview
 
-Stock Manager is a backend for small retail businesses that need to track products, suppliers and stock levels. Entries and exits are recorded as an immutable movement history, and the current balance of each product is kept consistent with that history inside a single database transaction.
-
-The API covers categories, products, suppliers, stock movements, stock queries and basic reports. Planned work is listed in the [Roadmap](#roadmap).
+Stock Manager is a backend for small retail businesses that need to track products, suppliers and stock levels. Every entry and exit is recorded, and the balance of each product always matches its history.
 
 ## Features
 
-- Category management with case-insensitive unique names; categories in use cannot be deleted.
-- Product management with unique SKUs, units of measure, minimum stock and active status.
-- Supplier management with optional unique document, contact data and active status; suppliers are deactivated, never deleted.
-- Stock entries and exits that update the balance and record the movement atomically.
-- Row locking on exits: simultaneous requests cannot take the stock below zero.
-- New products start with zero stock; the balance changes only through stock movements.
+- Categories, products and suppliers, with search, filters, sorting and pagination.
+- Stock entries and exits with a permanent movement history.
+- Protection against negative stock, even with simultaneous requests.
+- Low-stock detection and reports: summary, shortages and totals per product.
+- Exact decimal quantities, up to three decimal places.
+- Error responses in the Problem Details format (RFC 9457).
+- Interactive documentation with Swagger UI.
+
+## Demo
+
+<div align="center">
+
+<img src="docs/media/swagger-overview.png" alt="Swagger UI listing the endpoints of the API" width="800">
+
+Endpoints in Swagger UI
+
+<img src="docs/media/stock-summary.png" alt="Response of the stock summary report" width="800">
+
+Stock summary report
+
+<img src="docs/media/insufficient-stock.png" alt="Stock exit rejected with status 409 because the balance is insufficient" width="800">
+
+Exit rejected for insufficient stock
+
+</div>
+
+## Business rules
+
+- A SKU identifies one product, and every product belongs to an existing category.
+- A product starts with zero stock. Entries increase the balance and exits decrease it.
+- Movement quantities are greater than zero, and the balance never becomes negative.
+- Every movement is recorded in the history in the same transaction that updates the balance.
+- Movements are never changed or deleted; a mistake is corrected with a movement in the opposite direction.
 - Products with movements cannot be deleted or change their unit.
-- Low-stock detection for active products at or below their minimum.
-- Movement history, general or per product, filtered by type, supplier and period.
-- Reports: stock summary, shortages and movement totals per product.
-- Paginated lists with a stable order; products can be searched, filtered and sorted.
-- Quantities stored as exact decimals with three places; values with more decimals are rejected.
-- Errors returned as Problem Details (RFC 9457) with field-level validation messages.
-- OpenAPI document and Swagger UI.
-- Health endpoint that reports application and database availability.
-- Database schema managed by Flyway migrations; Hibernate only validates it.
+- Inactive products reject movements, and inactive suppliers reject new entries.
+- An active product is in low stock when its balance is equal to or below its minimum.
+
+The [architecture documentation](docs/architecture/README.md#data-model) lists where each rule is enforced.
 
 ## Tech stack
 
@@ -45,14 +65,14 @@ The API covers categories, products, suppliers, stock movements, stock queries a
 | API documentation | springdoc-openapi 3.3 |
 | Database | PostgreSQL 18, Flyway |
 | Build | Maven (wrapper), Spotless, JaCoCo |
-| Infrastructure | Docker Compose |
+| Infrastructure | Docker Compose, GitHub Actions |
 | Testing | JUnit 5, Mockito, Testcontainers |
 
 ## Architecture
 
-A single Spring Boot application with one PostgreSQL database, organized in packages by feature. Each feature has its own controller, service, repository, entities and DTOs; services own transactions and business rules. Business rules are checked in the service and enforced again by database constraints.
+A single Spring Boot application with one PostgreSQL database, organized in packages by feature. Business rules live in the services, and database constraints enforce the critical ones again.
 
-See the [architecture documentation](docs/architecture/README.md), including the data model, and the [architecture decision records](docs/adr/README.md).
+See the [architecture documentation](docs/architecture/README.md), including the [entity-relationship diagram](docs/architecture/README.md#data-model), and the [architecture decision records](docs/adr/README.md).
 
 ## Requirements
 
@@ -103,10 +123,12 @@ Create a category and a product:
 $category = Invoke-RestMethod -Method Post http://localhost:8080/api/v1/categories `
   -ContentType 'application/json' -Body '{"name": "Beverages"}'
 
-Invoke-RestMethod -Method Post http://localhost:8080/api/v1/products -ContentType 'application/json' -Body @"
+$product = Invoke-RestMethod -Method Post http://localhost:8080/api/v1/products -ContentType 'application/json' -Body @"
 {"name": "Cola 350 ml", "sku": "cola-350", "unit": "UN", "minimumStock": 12, "categoryId": "$($category.id)"}
 "@
 ```
+
+Response of the second request:
 
 ```json
 {
@@ -121,6 +143,30 @@ Invoke-RestMethod -Method Post http://localhost:8080/api/v1/products -ContentTyp
   "active": true,
   "createdAt": "2026-12-22T17:19:55.306737Z",
   "updatedAt": "2026-12-22T17:19:55.306737Z"
+}
+```
+
+Register an entry and an exit, then read the balance:
+
+```powershell
+$movements = 'http://localhost:8080/api/v1/movements'
+
+Invoke-RestMethod -Method Post "$movements/entries" -ContentType 'application/json' `
+  -Body "{""productId"": ""$($product.id)"", ""quantity"": 10, ""reason"": ""Purchase""}"
+
+Invoke-RestMethod -Method Post "$movements/exits" -ContentType 'application/json' `
+  -Body "{""productId"": ""$($product.id)"", ""quantity"": 7, ""reason"": ""Sale""}"
+
+(Invoke-RestMethod "http://localhost:8080/api/v1/products/$($product.id)").currentStock
+```
+
+The balance is `3`. Another exit of 7 is rejected with `409`:
+
+```json
+{
+  "detail": "Insufficient stock: available 3.000, requested 7.000",
+  "status": 409,
+  "title": "Business rule violation"
 }
 ```
 
@@ -194,7 +240,7 @@ SKUs are stored in uppercase and compared without regard to case. Units: `UN`, `
 | Controller tests (`@WebMvcTest`) | Request validation, status codes and Problem Details responses |
 | Integration tests (Testcontainers) | Full application against PostgreSQL 18: migrations, constraints, query counts, rollback and simultaneous stock exits |
 
-Docker must be running for the integration tests. The build also fails when the code is not formatted or when line or branch coverage is below 80%.
+Docker must be running for the integration tests. The build also fails when the code is not formatted or when line or branch coverage is below 80%. GitHub Actions runs the same build on every pull request and on `main`.
 
 ## Project structure
 
@@ -206,20 +252,23 @@ src/main/java/com/victorvsi/stockmanager/
 ├── movement/          controller, service, repository, entity, dto
 ├── report/            controller, service, repository, dto
 ├── health/            Health endpoint
-└── common/            Exception handling, OpenAPI configuration, normalization helpers
+└── common/            Error handling, OpenAPI, request limits, pagination, normalization
 src/main/resources/
 ├── application.yml
+├── application-prod.yml
 └── db/migration/      Flyway migrations
 docs/
 ├── architecture/      Architecture, data model and error handling
 ├── adr/               Architecture decision records
-└── development/       Development guide
+├── development/       Development guide
+└── media/             Screenshots
+.github/workflows/     Continuous integration
 compose.yaml           Local PostgreSQL
 ```
 
 ## Documentation
 
-- [Architecture](docs/architecture/README.md)
+- [Architecture and data model](docs/architecture/README.md)
 - [Architecture decision records](docs/adr/README.md)
 - [Development guide](docs/development/README.md)
 
@@ -233,7 +282,7 @@ compose.yaml           Local PostgreSQL
 - [x] Stock queries, low-stock detection and reports
 - [x] Pagination and filters
 - [x] Code formatting, coverage check and production profile
-- [ ] Continuous integration
+- [x] Continuous integration
 - [ ] Authentication and authorization
 
 ## Known limitations
@@ -241,9 +290,7 @@ compose.yaml           Local PostgreSQL
 - The API has no authentication or rate limiting.
 - Supplier documents are not validated against CPF or CNPJ check digits.
 - Product search scans the table; there is no text index.
-- The figures in the stock summary come from separate queries, so a movement registered at the same moment may appear in only some of them.
-- Concurrent updates are detected only within the server: the API does not expose versions or ETags, so a client can overwrite changes made after it last read a resource.
-- No continuous integration workflow yet.
+- The API does not expose versions or ETags, so a client can overwrite a change made after it last read a resource.
 
 ## License
 
