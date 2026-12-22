@@ -1,0 +1,121 @@
+# Architecture
+
+## Overview
+
+Stock Manager is a single Spring Boot application backed by one PostgreSQL database ([ADR 0001](../adr/0001-use-a-modular-monolith.md)). Code is grouped by feature under `com.victorvsi.stockmanager`:
+
+| Package | Responsibility |
+|---|---|
+| `category` | Product categories |
+| `product` | Products, units, status |
+| `health` | Application and database health |
+| `common` | Error handling, OpenAPI configuration, quantity and text normalization |
+
+Dependencies between features point in one direction: `product` depends on `category`, never the opposite.
+
+## Layers
+
+| Layer | Responsibility |
+|---|---|
+| Controller | HTTP mapping, request validation with Bean Validation, status codes |
+| Service | Business rules and transaction boundaries (`@Transactional`) |
+| Repository | Data access with Spring Data JPA |
+| Entity | Persistent model; state changes go through entity methods, without public setters |
+| DTO | Request and response records; entities are never serialized |
+
+Services return DTOs, built inside the transaction. `spring.jpa.open-in-view` is disabled, so no lazy association is loaded after the service returns.
+
+## Request flow
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant Ctl as ProductController
+    participant S as ProductService
+    participant R as Repositories
+    participant DB as PostgreSQL
+
+    C->>Ctl: POST /api/v1/products
+    Ctl->>Ctl: Bean Validation (400 on failure)
+    Ctl->>S: create(request)
+    S->>R: existsBySku, findById(category)
+    R->>DB: SELECT
+    S->>S: Business rules (409 / 404 on failure)
+    S->>R: saveAndFlush(product)
+    R->>DB: INSERT
+    S-->>Ctl: ProductResponse
+    Ctl-->>C: 201 Created + Location
+```
+
+## Data model
+
+The schema is created only by Flyway migrations in `src/main/resources/db/migration`. Hibernate validates the entities against it at startup.
+
+```mermaid
+erDiagram
+    categories ||--o{ products : "classifies"
+
+    categories {
+        uuid id PK
+        varchar(100) name "unique, case-insensitive"
+        varchar(255) description
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    products {
+        uuid id PK
+        varchar(150) name
+        varchar(500) description
+        varchar(50) sku "unique, uppercase"
+        varchar(10) unit "UN KG G L ML M M2 M3 CX PCT"
+        numeric current_stock "(12,3), >= 0, starts at 0"
+        numeric minimum_stock "(12,3), >= 0"
+        uuid category_id FK "ON DELETE RESTRICT"
+        boolean active
+        bigint version "optimistic lock"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+```
+
+Rules are enforced in the service, for clear error messages, and again in the database, for concurrent requests and direct writes:
+
+| Rule | Service | Database |
+|---|---|---|
+| Unique SKU | `existsBySku` check | `uk_products_sku` |
+| Unique category name, ignoring case | `existsByNameIgnoreCase` check | unique index on `lower(name)` |
+| Category in use cannot be deleted | `hasProducts` check | foreign key with `ON DELETE RESTRICT` |
+| Non-negative stock | not changeable through the API | `ck_products_current_stock_non_negative` |
+
+Hibernate writes every column on update. The `version` column makes a write based on stale data fail instead of overwriting a concurrent change, including the stock balance.
+
+Quantities use `NUMERIC(12,3)` and `BigDecimal` ([ADR 0003](../adr/0003-store-quantities-as-numeric-with-three-decimals.md)). Timestamps are `Instant` in Java and `TIMESTAMPTZ` in PostgreSQL, written in UTC.
+
+## Error handling
+
+`GlobalExceptionHandler` returns every error as Problem Details ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) with content type `application/problem+json`.
+
+| Status | Cause |
+|---|---|
+| `400` | Invalid field, malformed JSON, unknown or numeric enum value, invalid UUID |
+| `404` | Resource in the path, or a referenced category, does not exist |
+| `409` | Business rule violation, concurrent modification of the same product, or a database constraint rejected a concurrent write |
+| `500` | Unexpected error; details are logged, never returned |
+
+Validation errors list each invalid field:
+
+```json
+{
+  "detail": "One or more fields are invalid.",
+  "status": 400,
+  "title": "Invalid request",
+  "errors": [
+    { "field": "minimumStock", "message": "must be greater than or equal to 0" }
+  ]
+}
+```
+
+Messages are always in English: the locale is fixed and does not follow `Accept-Language`.
+
+[Back to README](../../README.md)

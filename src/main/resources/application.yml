@@ -21,6 +21,15 @@ spring:
           time_zone: UTC
   flyway:
     locations: classpath:db/migration
+  jackson:
+    datatype:
+      enum:
+        # Rejects ordinals such as "unit": 1, which would otherwise map to the second constant.
+        fail-on-numbers-for-enums: true
+  web:
+    # Messages must not depend on the server locale or on Accept-Language.
+    locale: en
+    locale-resolver: fixed
 
 server:
   port: ${SERVER_PORT:8080}

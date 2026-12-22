@@ -15,14 +15,18 @@ Inventory management REST API built with Java, Spring Boot and PostgreSQL, featu
 
 Stock Manager is a backend for small retail businesses that need to track products, suppliers and stock levels. Entries and exits will be recorded as an immutable movement history, and the current balance of each product will be kept consistent with that history inside a single database transaction.
 
-The project is in its foundation stage: the application, database connection, Flyway and local environment are configured, and the business modules are listed in the [Roadmap](#roadmap). The first migrations arrive with the first module.
+Categories and products are implemented. Suppliers, stock movements and reports are listed in the [Roadmap](#roadmap).
 
 ## Features
 
+- Category management with case-insensitive unique names; categories in use cannot be deleted.
+- Product management with unique SKUs, units of measure, minimum stock and active status.
+- New products start with zero stock; the balance cannot be changed through the product API.
+- Quantities stored as exact decimals with three places; values with more decimals are rejected.
+- Errors returned as Problem Details (RFC 9457) with field-level validation messages.
+- OpenAPI document and Swagger UI.
 - Health endpoint that reports application and database availability.
 - Database schema managed by Flyway migrations; Hibernate only validates it.
-- Local PostgreSQL through Docker Compose, configured from a `.env` file.
-- Integration tests against a real PostgreSQL instance with Testcontainers.
 
 ## Tech stack
 
@@ -30,6 +34,7 @@ The project is in its foundation stage: the application, database connection, Fl
 |---|---|
 | Language | Java 21 |
 | Framework | Spring Boot 4.2 (Spring Web MVC, Spring Data JPA, Bean Validation) |
+| API documentation | springdoc-openapi 3.3 |
 | Database | PostgreSQL 18, Flyway |
 | Build | Maven (wrapper) |
 | Infrastructure | Docker Compose |
@@ -37,9 +42,9 @@ The project is in its foundation stage: the application, database connection, Fl
 
 ## Architecture
 
-A single Spring Boot application with one PostgreSQL database, organized in packages by feature. Each business feature gets its own package with controller, service, repository, entities and DTOs; services own transactions and business rules.
+A single Spring Boot application with one PostgreSQL database, organized in packages by feature. Each feature has its own controller, service, repository, entities and DTOs; services own transactions and business rules. Business rules are checked in the service and enforced again by database constraints.
 
-See the [architecture decision records](docs/adr/README.md).
+See the [architecture documentation](docs/architecture/README.md), including the data model, and the [architecture decision records](docs/adr/README.md).
 
 ## Requirements
 
@@ -79,19 +84,55 @@ Variables are read from the environment or from `.env` in the project root.
 
 ## Usage
 
+With the application running, the API is documented interactively at `http://localhost:8080/swagger-ui/index.html`.
+
+Create a category and a product:
+
 ```powershell
-Invoke-RestMethod http://localhost:8080/api/v1/health
+$category = Invoke-RestMethod -Method Post http://localhost:8080/api/v1/categories `
+  -ContentType 'application/json' -Body '{"name": "Beverages"}'
+
+Invoke-RestMethod -Method Post http://localhost:8080/api/v1/products -ContentType 'application/json' -Body @"
+{"name": "Cola 350 ml", "sku": "cola-350", "unit": "UN", "minimumStock": 12, "categoryId": "$($category.id)"}
+"@
 ```
 
 ```json
-{ "status": "UP", "database": "UP" }
+{
+  "id": "e9a10a5f-6631-4cb4-94f3-ef41cd8fd771",
+  "name": "Cola 350 ml",
+  "description": null,
+  "sku": "COLA-350",
+  "unit": "UN",
+  "currentStock": 0.000,
+  "minimumStock": 12.000,
+  "category": { "id": "e87c2f28-04b3-4a08-a39a-689a7a67fe11", "name": "Beverages" },
+  "active": true,
+  "createdAt": "2026-12-22T17:19:55.306737Z",
+  "updatedAt": "2026-12-22T17:19:55.306737Z"
+}
 ```
 
 ## API reference
 
-| Method | Path | Description | Responses |
-|---|---|---|---|
-| `GET` | `/api/v1/health` | Application and database status | `200` database reachable, `503` database unreachable |
+All endpoints are under `/api/v1`. The OpenAPI document is served at `/v3/api-docs`.
+
+| Method | Path | Description | Success | Errors |
+|---|---|---|---|---|
+| `POST` | `/categories` | Create a category | `201` | `400`, `409` duplicate name |
+| `GET` | `/categories` | List categories by name | `200` | |
+| `GET` | `/categories/{id}` | Get a category | `200` | `404` |
+| `PUT` | `/categories/{id}` | Update a category | `200` | `400`, `404`, `409` |
+| `DELETE` | `/categories/{id}` | Delete an unused category | `204` | `404`, `409` category has products |
+| `POST` | `/products` | Create a product with zero stock | `201` | `400`, `404` category, `409` duplicate SKU |
+| `GET` | `/products` | List products by name | `200` | |
+| `GET` | `/products/{id}` | Get a product | `200` | `404` |
+| `PUT` | `/products/{id}` | Update product data, except stock and status | `200` | `400`, `404`, `409` |
+| `PATCH` | `/products/{id}/status` | Activate or deactivate a product | `200` | `400`, `404` |
+| `DELETE` | `/products/{id}` | Delete a product | `204` | `404` |
+| `GET` | `/health` | Application and database status | `200` | `503` database unreachable |
+
+SKUs are stored in uppercase and compared without regard to case. Units: `UN`, `KG`, `G`, `L`, `ML`, `M`, `M2`, `M3`, `CX`, `PCT`. Error responses use Problem Details; see [error handling](docs/architecture/README.md#error-handling).
 
 ## Testing
 
@@ -99,45 +140,56 @@ Invoke-RestMethod http://localhost:8080/api/v1/health
 .\mvnw.cmd verify
 ```
 
-Runs controller tests with mocked dependencies and an integration test that starts the full application against PostgreSQL in a Testcontainers container. Docker must be running.
+| Type | Validates |
+|---|---|
+| Service unit tests (Mockito) | Business rules: uniqueness, normalization, initial stock, category checks |
+| Controller tests (`@WebMvcTest`) | Request validation, status codes and Problem Details responses |
+| Integration tests (Testcontainers) | Full application against PostgreSQL 18: migrations, constraints, query count of the product list |
+
+Docker must be running for the integration tests.
 
 ## Project structure
 
 ```text
-src/
-├── main/
-│   ├── java/com/victorvsi/stockmanager/
-│   │   ├── StockManagerApplication.java
-│   │   └── health/                 Health endpoint
-│   └── resources/
-│       └── application.yml
-└── test/java/com/victorvsi/stockmanager/
+src/main/java/com/victorvsi/stockmanager/
+├── category/          controller, service, repository, entity, dto
+├── product/           controller, service, repository, entity, dto
+├── health/            Health endpoint
+└── common/            Exception handling, OpenAPI configuration, normalization helpers
+src/main/resources/
+├── application.yml
+└── db/migration/      Flyway migrations
 docs/
-├── adr/                            Architecture decision records
-└── development/                    Development guide
-compose.yaml                        Local PostgreSQL
+├── architecture/      Architecture, data model and error handling
+├── adr/               Architecture decision records
+└── development/       Development guide
+compose.yaml           Local PostgreSQL
 ```
 
 ## Documentation
 
+- [Architecture](docs/architecture/README.md)
 - [Architecture decision records](docs/adr/README.md)
 - [Development guide](docs/development/README.md)
 
 ## Roadmap
 
 - [x] Project foundation: application, PostgreSQL, Flyway, Docker Compose, health endpoint
-- [ ] Categories and products
+- [x] Categories and products
+- [x] OpenAPI documentation
 - [ ] Suppliers
 - [ ] Stock entries and exits with transactional balance updates and concurrency control
-- [ ] Stock queries and reports
+- [ ] Stock queries, low-stock detection and reports
+- [ ] Pagination and filters
 - [ ] Code formatting, coverage and CI
-- [ ] OpenAPI documentation
 
 ## Known limitations
 
-- No business features are implemented yet.
+- Stock cannot change yet: entries and exits are not implemented.
+- Products can be deleted without restriction until movement history exists.
+- Lists return all records; there is no pagination.
+- Concurrent updates are detected only within the server: the API does not expose versions or ETags, so a client can overwrite changes made after it last read a product.
 - No continuous integration workflow yet.
-
 ## License
 
 Licensed under the [MIT License](LICENSE).
