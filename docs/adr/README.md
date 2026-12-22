@@ -1,0 +1,8 @@
+# Architecture decision records
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-use-a-modular-monolith.md) | Modular monolith organized by feature | Accepted |
+| [0002](0002-target-java-21-and-spring-boot-4.md) | Java 21 and Spring Boot 4.2 | Accepted |
+
+[Back to README](../../README.md)
