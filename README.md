@@ -4,6 +4,7 @@
 
 Inventory management REST API built with Java, Spring Boot and PostgreSQL, featuring product management, suppliers, stock movements and inventory validation.
 
+[![CI](https://github.com/victorvsi/stock-manager-java/actions/workflows/ci.yml/badge.svg)](https://github.com/victorvsi/stock-manager-java/actions/workflows/ci.yml)
 [![Java](https://img.shields.io/badge/Java-21-0A84FF)](https://openjdk.org/projects/jdk/21/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-0A84FF)](https://spring.io/projects/spring-boot)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-0A84FF)](https://www.postgresql.org/)
