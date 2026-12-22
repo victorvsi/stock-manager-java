@@ -66,7 +66,8 @@ class StockMovementQueryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void periodIncludesStartExcludesEndAndRespectsOffset() throws Exception {
-        list("/movements?from=2026-12-01T00:00:00-03:00&to=2027-01-01T00:00:00-03:00").andExpect(ids(third, second));
+        list("/movements?from=2026-12-01T00:00:00-03:00&to=2027-01-01T00:00:00-03:00")
+                .andExpect(ids(third, second));
         list("/movements?from=2026-12-01T00:00:00Z&to=2027-01-01T00:00:00Z").andExpect(ids(third, second, first));
         list("/movements?from=2026-12-10T15:00:00Z").andExpect(ids(fourth, third));
         list("/movements?to=2026-12-01T03:00:00Z").andExpect(ids(first));
@@ -78,14 +79,16 @@ class StockMovementQueryIntegrationTest extends AbstractIntegrationTest {
         list("/movements?type=ENTRY&productId=" + riceId + "&supplierId=" + supplierId
                         + "&from=2026-11-01T00:00:00Z&to=2026-12-01T03:00:00Z")
                 .andExpect(ids(first));
-        list("/movements?type=EXIT&supplierId=" + supplierId).andExpect(jsonPath("$.items.length()").value(0));
+        list("/movements?type=EXIT&supplierId=" + supplierId)
+                .andExpect(jsonPath("$.items.length()").value(0));
     }
 
     @Test
     void productHistoryContainsOnlyItsMovements() throws Exception {
         list("/products/" + riceId + "/movements").andExpect(ids(third, second, first));
         list("/products/" + riceId + "/movements?type=EXIT").andExpect(ids(third));
-        mockMvc.perform(get("/api/v1/products/{id}/movements", UUID.randomUUID())).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/products/{id}/movements", UUID.randomUUID()))
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -110,7 +113,8 @@ class StockMovementQueryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void listLoadsMovementsWithProductAndSupplierInOneQuery() throws Exception {
-        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        Statistics statistics =
+                entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         statistics.clear();
 
         list("/movements");

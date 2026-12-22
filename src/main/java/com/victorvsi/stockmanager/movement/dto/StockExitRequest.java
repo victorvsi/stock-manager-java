@@ -16,9 +16,12 @@ import java.util.UUID;
 
 public record StockExitRequest(
         @NotNull UUID productId,
+
         @NotNull
-                @Positive
-                @DecimalMax(Quantities.MAX_VALUE)
-                @Digits(integer = Quantities.INTEGER_DIGITS, fraction = Quantities.SCALE)
-                BigDecimal quantity,
-        @NotBlank @Size(max = 255) @Pattern(regexp = REQUIRED_TEXT, message = REQUIRED_TEXT_MESSAGE) String reason) {}
+        @Positive
+        @DecimalMax(Quantities.MAX_VALUE)
+        @Digits(integer = Quantities.INTEGER_DIGITS, fraction = Quantities.SCALE)
+        BigDecimal quantity,
+
+        @NotBlank @Size(max = 255) @Pattern(regexp = REQUIRED_TEXT, message = REQUIRED_TEXT_MESSAGE)
+        String reason) {}

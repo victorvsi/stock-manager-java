@@ -116,7 +116,8 @@ class StockMovementIntegrationTest extends AbstractIntegrationTest {
         entry("1", supplierId).andExpect(status().isConflict());
 
         assertThat(currentStock()).isEqualByComparingTo("5");
-        mockMvc.perform(get("/api/v1/movements/{id}", id)).andExpect(jsonPath("$.supplier.id").value(supplierId));
+        mockMvc.perform(get("/api/v1/movements/{id}", id))
+                .andExpect(jsonPath("$.supplier.id").value(supplierId));
     }
 
     @Test
@@ -162,7 +163,8 @@ class StockMovementIntegrationTest extends AbstractIntegrationTest {
         assertThat(responses).extracting(MockHttpServletResponse::getStatus).containsExactlyInAnyOrder(201, 409);
         assertThat(responses)
                 .filteredOn(response -> response.getStatus() == 409)
-                .allSatisfy(response -> assertThat(response.getContentAsString()).contains("Insufficient stock"));
+                .allSatisfy(
+                        response -> assertThat(response.getContentAsString()).contains("Insufficient stock"));
         assertThat(currentStock()).isEqualByComparingTo("3");
         assertThat(movementCount()).isEqualTo(2);
         assertThat(stockFromHistory()).isEqualByComparingTo(currentStock());
@@ -200,13 +202,11 @@ class StockMovementIntegrationTest extends AbstractIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"PUT", "PATCH", "DELETE"})
     void productChangeRacingWithMovementIsRejectedAndKeepsStock(String method) throws Exception {
-        MockHttpServletRequestBuilder request =
-                switch (method) {
-                    case "PUT" -> put("/api/v1/products/{id}", productId).content(productBody("L"));
-                    case "PATCH" ->
-                        patch("/api/v1/products/{id}/status", productId).content("{\"active\": false}");
-                    default -> delete("/api/v1/products/{id}", productId);
-                };
+        MockHttpServletRequestBuilder request = switch (method) {
+            case "PUT" -> put("/api/v1/products/{id}", productId).content(productBody("L"));
+            case "PATCH" -> patch("/api/v1/products/{id}/status", productId).content("{\"active\": false}");
+            default -> delete("/api/v1/products/{id}", productId);
+        };
 
         List<MockHttpServletResponse> responses = requestsDuring(
                 () -> jdbcTemplate.update(
@@ -263,8 +263,7 @@ class StockMovementIntegrationTest extends AbstractIntegrationTest {
 
     private void awaitBlockedRequests(int expected) {
         Instant deadline = Instant.now().plus(LOCK_WAIT_LIMIT);
-        while (jdbcTemplate.queryForObject(
-                        "SELECT count(DISTINCT pid) FROM pg_locks WHERE NOT granted", Integer.class)
+        while (jdbcTemplate.queryForObject("SELECT count(DISTINCT pid) FROM pg_locks WHERE NOT granted", Integer.class)
                 < expected) {
             if (Instant.now().isAfter(deadline)) {
                 throw new IllegalStateException("Requests did not reach the row lock");

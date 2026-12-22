@@ -27,8 +27,7 @@ public interface ReportRepository extends Repository<Product, UUID> {
             select count(m) from StockMovement m
             where m.type = :type and m.createdAt >= :start and m.createdAt < :end
             """)
-    long countMovements(
-            @Param("type") MovementType type, @Param("start") Instant start, @Param("end") Instant end);
+    long countMovements(@Param("type") MovementType type, @Param("start") Instant start, @Param("end") Instant end);
 
     @Query("""
             select new com.victorvsi.stockmanager.report.dto.ProductBalance(
@@ -51,8 +50,7 @@ public interface ReportRepository extends Repository<Product, UUID> {
             countQuery = "select count(p) from Product p where p.active = true and p.currentStock <= p.minimumStock")
     Page<LowStockItem> findLowStock(Pageable pageable);
 
-    @Query(
-            value = """
+    @Query(value = """
                     select new com.victorvsi.stockmanager.report.dto.ProductMovementTotals(
                         p.id, p.name, p.sku, p.unit,
                         sum(case when m.type = ENTRY then 1L else 0L end),
@@ -63,8 +61,7 @@ public interface ReportRepository extends Repository<Product, UUID> {
                     where m.createdAt >= :start and m.createdAt < :end
                     group by p.id, p.name, p.sku, p.unit
                     order by p.name, p.id
-                    """,
-            countQuery = """
+                    """, countQuery = """
                     select count(distinct m.product.id) from StockMovement m
                     where m.createdAt >= :start and m.createdAt < :end
                     """)

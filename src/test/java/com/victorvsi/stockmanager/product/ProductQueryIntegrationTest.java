@@ -37,8 +37,7 @@ class ProductQueryIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void emptyListUsesDefaultPage() throws Exception {
-        list("")
-                .andExpect(jsonPath("$.items.length()").value(0))
+        list("").andExpect(jsonPath("$.items.length()").value(0))
                 .andExpect(jsonPath("$.page").value(0))
                 .andExpect(jsonPath("$.size").value(20))
                 .andExpect(jsonPath("$.totalItems").value(0))
@@ -118,18 +117,28 @@ class ProductQueryIntegrationTest extends AbstractIntegrationTest {
     void lowStockLoadsProductsAndCategoriesInOneQuery() throws Exception {
         insertProduct(foodId, "Rice", "RICE", "0", "1", true);
         insertProduct(createCategory("Drinks"), "Cola", "COLA", "0", "1", true);
-        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        Statistics statistics =
+                entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         statistics.clear();
 
-        mockMvc.perform(get("/api/v1/products/low-stock")).andExpect(jsonPath("$.totalItems").value(2));
+        mockMvc.perform(get("/api/v1/products/low-stock"))
+                .andExpect(jsonPath("$.totalItems").value(2));
 
         assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
     }
 
     @ParameterizedTest
     @CsvSource({
-        "page, -1", "page, 1000001", "page, abc", "size, 0", "size, 101", "size, 99999999999",
-        "sort, PRICE", "direction, UP", "active, maybe", "categoryId, 123"
+        "page, -1",
+        "page, 1000001",
+        "page, abc",
+        "size, 0",
+        "size, 101",
+        "size, 99999999999",
+        "sort, PRICE",
+        "direction, UP",
+        "active, maybe",
+        "categoryId, 123"
     })
     void rejectsInvalidParameters(String parameter, String value) throws Exception {
         mockMvc.perform(get("/api/v1/products").param(parameter, value))

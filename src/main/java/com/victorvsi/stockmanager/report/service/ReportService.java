@@ -43,7 +43,6 @@ public class ReportService {
 
     public PageResponse<ProductMovementTotals> findMovementTotals(PeriodQuery query, PageQuery page) {
         Period period = query.toPeriod();
-        return PageResponse.from(
-                reportRepository.findMovementTotals(period.start(), period.end(), page.unsorted()));
+        return PageResponse.from(reportRepository.findMovementTotals(period.start(), period.end(), page.unsorted()));
     }
 }

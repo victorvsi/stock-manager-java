@@ -12,9 +12,10 @@ import org.springframework.data.domain.Sort;
 
 public record ProductFilter(
         @Schema(description = "Text contained in the name or SKU, ignoring case")
-                @Size(max = 150)
-                @Pattern(regexp = OPTIONAL_TEXT, message = OPTIONAL_TEXT_MESSAGE)
-                String search,
+        @Size(max = 150)
+        @Pattern(regexp = OPTIONAL_TEXT, message = OPTIONAL_TEXT_MESSAGE)
+        String search,
+
         UUID categoryId,
         Boolean active,
         @Schema(defaultValue = "NAME") ProductSort sort,

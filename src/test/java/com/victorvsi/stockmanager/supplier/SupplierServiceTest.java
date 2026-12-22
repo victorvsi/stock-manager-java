@@ -60,7 +60,8 @@ class SupplierServiceTest {
         given(supplierRepository.existsByDocument("12ABC34501DE35")).willReturn(false);
         given(supplierRepository.saveAndFlush(any(Supplier.class))).willAnswer(invocation -> invocation.getArgument(0));
 
-        SupplierResponse response = supplierService.create(new SupplierRequest("Acme", "12.abc.345/01de-35", null, null));
+        SupplierResponse response =
+                supplierService.create(new SupplierRequest("Acme", "12.abc.345/01de-35", null, null));
 
         assertThat(response.document()).isEqualTo("12ABC34501DE35");
     }

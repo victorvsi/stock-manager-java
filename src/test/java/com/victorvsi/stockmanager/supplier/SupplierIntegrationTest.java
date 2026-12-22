@@ -32,8 +32,7 @@ class SupplierIntegrationTest extends AbstractIntegrationTest {
 
         postJson("/api/v1/suppliers", """
                         {"name": "Other", "document": "12345678000190"}
-                        """)
-                .andExpect(status().isConflict());
+                        """).andExpect(status().isConflict());
     }
 
     @Test
@@ -70,15 +69,16 @@ class SupplierIntegrationTest extends AbstractIntegrationTest {
                         .content("{\"active\": false}"))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(get("/api/v1/suppliers/{id}", id)).andExpect(jsonPath("$.active").value(false));
+        mockMvc.perform(get("/api/v1/suppliers/{id}", id))
+                .andExpect(jsonPath("$.active").value(false));
     }
 
     @Test
     void databaseRejectsDuplicateDocument() throws Exception {
         createSupplier("Acme", "\"12345678000190\"");
 
-        assertThatThrownBy(() -> jdbcTemplate.update(
-                        "INSERT INTO suppliers (id, name, document, created_at, updated_at)"
+        assertThatThrownBy(
+                        () -> jdbcTemplate.update("INSERT INTO suppliers (id, name, document, created_at, updated_at)"
                                 + " VALUES (gen_random_uuid(), 'Other', '12345678000190', now(), now())"))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("uk_suppliers_document")
@@ -100,8 +100,8 @@ class SupplierIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void databaseRejectsUnnormalizedDocument() {
-        assertThatThrownBy(() -> jdbcTemplate.update(
-                        "INSERT INTO suppliers (id, name, document, created_at, updated_at)"
+        assertThatThrownBy(
+                        () -> jdbcTemplate.update("INSERT INTO suppliers (id, name, document, created_at, updated_at)"
                                 + " VALUES (gen_random_uuid(), 'Acme', '12.345', now(), now())"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }

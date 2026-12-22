@@ -21,7 +21,8 @@ class StockManagerApplicationTests extends AbstractIntegrationTest {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("Stock Manager API"))
-                .andExpect(jsonPath("$.paths['/api/v1/products/{id}/status'].patch").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/products/{id}/status'].patch")
+                        .exists())
                 .andExpect(jsonPath("$.paths['/api/v1/categories'].post").exists());
     }
 

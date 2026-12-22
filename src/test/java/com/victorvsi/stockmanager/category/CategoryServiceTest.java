@@ -74,7 +74,8 @@ class CategoryServiceTest {
     void updateRejectsNameUsedByAnotherCategory() {
         UUID id = UUID.randomUUID();
         given(categoryRepository.findById(id)).willReturn(Optional.of(new Category("Snacks", null)));
-        given(categoryRepository.existsByNameIgnoreCaseAndIdNot("Beverages", id)).willReturn(true);
+        given(categoryRepository.existsByNameIgnoreCaseAndIdNot("Beverages", id))
+                .willReturn(true);
 
         assertThatThrownBy(() -> categoryService.update(id, new CategoryRequest("Beverages", null)))
                 .isInstanceOf(BusinessRuleException.class);
@@ -85,7 +86,8 @@ class CategoryServiceTest {
         UUID id = UUID.randomUUID();
         Category category = new Category("Snacks", null);
         given(categoryRepository.findById(id)).willReturn(Optional.of(category));
-        given(categoryRepository.existsByNameIgnoreCaseAndIdNot("Salty snacks", id)).willReturn(false);
+        given(categoryRepository.existsByNameIgnoreCaseAndIdNot("Salty snacks", id))
+                .willReturn(false);
         given(categoryRepository.saveAndFlush(category)).willReturn(category);
 
         CategoryResponse response = categoryService.update(id, new CategoryRequest("Salty snacks", "Chips"));

@@ -51,10 +51,10 @@ class ProductIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.active").value(true))
                 .andExpect(jsonPath("$.category.id").value(categoryId));
 
-        BigDecimal currentStock =
-                jdbcTemplate.queryForObject("SELECT current_stock FROM products WHERE id = ?::uuid", BigDecimal.class, id);
-        BigDecimal minimumStock =
-                jdbcTemplate.queryForObject("SELECT minimum_stock FROM products WHERE id = ?::uuid", BigDecimal.class, id);
+        BigDecimal currentStock = jdbcTemplate.queryForObject(
+                "SELECT current_stock FROM products WHERE id = ?::uuid", BigDecimal.class, id);
+        BigDecimal minimumStock = jdbcTemplate.queryForObject(
+                "SELECT minimum_stock FROM products WHERE id = ?::uuid", BigDecimal.class, id);
         assertThat(currentStock).isEqualTo(new BigDecimal("0.000"));
         assertThat(minimumStock).isEqualTo(new BigDecimal("1.234"));
     }
@@ -111,7 +111,8 @@ class ProductIntegrationTest extends AbstractIntegrationTest {
 
         assertThatThrownBy(() -> productRepository.saveAndFlush(stale))
                 .isInstanceOf(ObjectOptimisticLockingFailureException.class);
-        mockMvc.perform(get("/api/v1/products/{id}", id)).andExpect(jsonPath("$.active").value(false));
+        mockMvc.perform(get("/api/v1/products/{id}", id))
+                .andExpect(jsonPath("$.active").value(false));
     }
 
     @Test
@@ -129,8 +130,11 @@ class ProductIntegrationTest extends AbstractIntegrationTest {
     void productCanBeDeactivatedAndReactivated() throws Exception {
         String id = createProduct("COLA-350", "0");
 
-        patchStatus(id, false).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false));
-        mockMvc.perform(get("/api/v1/products/{id}", id)).andExpect(jsonPath("$.active").value(false));
+        patchStatus(id, false)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(false));
+        mockMvc.perform(get("/api/v1/products/{id}", id))
+                .andExpect(jsonPath("$.active").value(false));
         patchStatus(id, true).andExpect(jsonPath("$.active").value(true));
     }
 
@@ -150,7 +154,8 @@ class ProductIntegrationTest extends AbstractIntegrationTest {
         createProduct("WATER-500", "0");
         String snacksId = createCategory("Snacks");
         postJson("/api/v1/products", body("CHIPS-100", "0", snacksId)).andExpect(status().isCreated());
-        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        Statistics statistics =
+                entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         statistics.clear();
 
         mockMvc.perform(get("/api/v1/products")).andExpect(status().isOk());
@@ -170,8 +175,7 @@ class ProductIntegrationTest extends AbstractIntegrationTest {
     void databaseRejectsNegativeStock() throws Exception {
         String id = createProduct("COLA-350", "0");
 
-        assertThatThrownBy(() -> jdbcTemplate.update(
-                        "UPDATE products SET current_stock = -1 WHERE id = ?::uuid", id))
+        assertThatThrownBy(() -> jdbcTemplate.update("UPDATE products SET current_stock = -1 WHERE id = ?::uuid", id))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
