@@ -61,6 +61,9 @@ public class ProductService {
         if (productRepository.existsBySkuAndIdNot(sku, id)) {
             throw duplicateSku(sku);
         }
+        if (product.getUnit() != request.unit() && productRepository.hasMovements(id)) {
+            throw new BusinessRuleException("Unit cannot change after the product has stock movements");
+        }
         product.update(
                 TextNormalizer.required(request.name()),
                 TextNormalizer.optional(request.description()),
@@ -80,7 +83,11 @@ public class ProductService {
 
     @Transactional
     public void delete(UUID id) {
-        productRepository.delete(getProduct(id));
+        Product product = getProduct(id);
+        if (productRepository.hasMovements(id)) {
+            throw new BusinessRuleException("Product has stock movements and cannot be deleted");
+        }
+        productRepository.delete(product);
     }
 
     private Product getProduct(UUID id) {

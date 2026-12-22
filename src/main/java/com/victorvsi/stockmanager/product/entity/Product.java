@@ -1,6 +1,7 @@
 package com.victorvsi.stockmanager.product.entity;
 
 import com.victorvsi.stockmanager.category.entity.Category;
+import com.victorvsi.stockmanager.common.exception.BusinessRuleException;
 import com.victorvsi.stockmanager.common.quantity.Quantities;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -95,6 +96,34 @@ public class Product {
 
     public void changeStatus(boolean active) {
         this.active = active;
+    }
+
+    public void addStock(BigDecimal quantity) {
+        requireMovable(quantity);
+        BigDecimal updated = currentStock.add(Quantities.normalize(quantity));
+        if (updated.compareTo(new BigDecimal(Quantities.MAX_VALUE)) > 0) {
+            throw new BusinessRuleException("Stock cannot exceed " + Quantities.MAX_VALUE);
+        }
+        this.currentStock = updated;
+    }
+
+    public void removeStock(BigDecimal quantity) {
+        requireMovable(quantity);
+        BigDecimal requested = Quantities.normalize(quantity);
+        if (requested.compareTo(currentStock) > 0) {
+            throw new BusinessRuleException(
+                    "Insufficient stock: available " + currentStock + ", requested " + requested);
+        }
+        this.currentStock = currentStock.subtract(requested);
+    }
+
+    private void requireMovable(BigDecimal quantity) {
+        if (quantity.signum() <= 0) {
+            throw new IllegalArgumentException("Quantity must be positive");
+        }
+        if (!active) {
+            throw new BusinessRuleException("Product is inactive: " + sku);
+        }
     }
 
     public UUID getId() {
