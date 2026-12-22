@@ -8,6 +8,7 @@ Stock Manager is a single Spring Boot application backed by one PostgreSQL datab
 |---|---|
 | `category` | Product categories |
 | `product` | Products, units, status |
+| `supplier` | Suppliers and their status |
 | `health` | Application and database health |
 | `common` | Error handling, OpenAPI configuration, quantity and text normalization |
 
@@ -77,6 +78,18 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
     }
+
+    suppliers {
+        uuid id PK
+        varchar(150) name
+        varchar(20) document "unique when present, letters and digits only"
+        varchar(254) email
+        varchar(30) phone
+        boolean active
+        bigint version "optimistic lock"
+        timestamptz created_at
+        timestamptz updated_at
+    }
 ```
 
 Rules are enforced in the service, for clear error messages, and again in the database, for concurrent requests and direct writes:
@@ -85,10 +98,11 @@ Rules are enforced in the service, for clear error messages, and again in the da
 |---|---|---|
 | Unique SKU | `existsBySku` check | `uk_products_sku` |
 | Unique category name, ignoring case | `existsByNameIgnoreCase` check | unique index on `lower(name)` |
+| Unique supplier document, when present | `existsByDocument` check | `uk_suppliers_document` |
 | Category in use cannot be deleted | `hasProducts` check | foreign key with `ON DELETE RESTRICT` |
 | Non-negative stock | not changeable through the API | `ck_products_current_stock_non_negative` |
 
-Hibernate writes every column on update. The `version` column makes a write based on stale data fail instead of overwriting a concurrent change, including the stock balance.
+Hibernate writes every column on update. The `version` column of products and suppliers makes a write based on stale data fail instead of overwriting a concurrent change, including the stock balance.
 
 Quantities use `NUMERIC(12,3)` and `BigDecimal` ([ADR 0003](../adr/0003-store-quantities-as-numeric-with-three-decimals.md)). Timestamps are `Instant` in Java and `TIMESTAMPTZ` in PostgreSQL, written in UTC.
 
@@ -100,7 +114,8 @@ Quantities use `NUMERIC(12,3)` and `BigDecimal` ([ADR 0003](../adr/0003-store-qu
 |---|---|
 | `400` | Invalid field, malformed JSON, unknown or numeric enum value, invalid UUID |
 | `404` | Resource in the path, or a referenced category, does not exist |
-| `409` | Business rule violation, concurrent modification of the same product, or a database constraint rejected a concurrent write |
+| `405` | Method not supported by the resource, such as `DELETE` on a supplier |
+| `409` | Business rule violation, concurrent modification of the same product or supplier, or a database constraint rejected a concurrent write |
 | `500` | Unexpected error; details are logged, never returned |
 
 Validation errors list each invalid field:

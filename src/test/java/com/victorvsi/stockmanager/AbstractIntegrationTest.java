@@ -28,7 +28,7 @@ public abstract class AbstractIntegrationTest {
     // Not @Transactional: rolled-back tests would never flush, hiding constraint violations.
     @BeforeEach
     void cleanDatabase() {
-        jdbcTemplate.execute("TRUNCATE TABLE products, categories");
+        jdbcTemplate.execute("TRUNCATE TABLE products, categories, suppliers");
     }
 
     protected ResultActions postJson(String path, String body) throws Exception {

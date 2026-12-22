@@ -15,12 +15,13 @@ Inventory management REST API built with Java, Spring Boot and PostgreSQL, featu
 
 Stock Manager is a backend for small retail businesses that need to track products, suppliers and stock levels. Entries and exits will be recorded as an immutable movement history, and the current balance of each product will be kept consistent with that history inside a single database transaction.
 
-Categories and products are implemented. Suppliers, stock movements and reports are listed in the [Roadmap](#roadmap).
+Categories, products and suppliers are implemented. Stock movements and reports are listed in the [Roadmap](#roadmap).
 
 ## Features
 
 - Category management with case-insensitive unique names; categories in use cannot be deleted.
 - Product management with unique SKUs, units of measure, minimum stock and active status.
+- Supplier management with optional unique document, contact data and active status; suppliers are deactivated, never deleted.
 - New products start with zero stock; the balance cannot be changed through the product API.
 - Quantities stored as exact decimals with three places; values with more decimals are rejected.
 - Errors returned as Problem Details (RFC 9457) with field-level validation messages.
@@ -130,9 +131,14 @@ All endpoints are under `/api/v1`. The OpenAPI document is served at `/v3/api-do
 | `PUT` | `/products/{id}` | Update product data, except stock and status | `200` | `400`, `404`, `409` |
 | `PATCH` | `/products/{id}/status` | Activate or deactivate a product | `200` | `400`, `404` |
 | `DELETE` | `/products/{id}` | Delete a product | `204` | `404` |
+| `POST` | `/suppliers` | Create a supplier | `201` | `400`, `409` duplicate document |
+| `GET` | `/suppliers` | List suppliers by name | `200` | |
+| `GET` | `/suppliers/{id}` | Get a supplier | `200` | `404` |
+| `PUT` | `/suppliers/{id}` | Update supplier data, except status | `200` | `400`, `404`, `409` |
+| `PATCH` | `/suppliers/{id}/status` | Activate or deactivate a supplier | `200` | `400`, `404` |
 | `GET` | `/health` | Application and database status | `200` | `503` database unreachable |
 
-SKUs are stored in uppercase and compared without regard to case. Units: `UN`, `KG`, `G`, `L`, `ML`, `M`, `M2`, `M3`, `CX`, `PCT`. Error responses use Problem Details; see [error handling](docs/architecture/README.md#error-handling).
+SKUs are stored in uppercase and compared without regard to case. Units: `UN`, `KG`, `G`, `L`, `ML`, `M`, `M2`, `M3`, `CX`, `PCT`. Supplier documents are stored without punctuation, so `12.345.678/0001-90` and `12345678000190` are the same document. Error responses use Problem Details; see [error handling](docs/architecture/README.md#error-handling).
 
 ## Testing
 
@@ -154,6 +160,7 @@ Docker must be running for the integration tests.
 src/main/java/com/victorvsi/stockmanager/
 ├── category/          controller, service, repository, entity, dto
 ├── product/           controller, service, repository, entity, dto
+├── supplier/          controller, service, repository, entity, dto
 ├── health/            Health endpoint
 └── common/            Exception handling, OpenAPI configuration, normalization helpers
 src/main/resources/
@@ -177,7 +184,7 @@ compose.yaml           Local PostgreSQL
 - [x] Project foundation: application, PostgreSQL, Flyway, Docker Compose, health endpoint
 - [x] Categories and products
 - [x] OpenAPI documentation
-- [ ] Suppliers
+- [x] Suppliers
 - [ ] Stock entries and exits with transactional balance updates and concurrency control
 - [ ] Stock queries, low-stock detection and reports
 - [ ] Pagination and filters
@@ -187,8 +194,9 @@ compose.yaml           Local PostgreSQL
 
 - Stock cannot change yet: entries and exits are not implemented.
 - Products can be deleted without restriction until movement history exists.
+- Supplier documents are not validated against CPF or CNPJ check digits.
 - Lists return all records; there is no pagination.
-- Concurrent updates are detected only within the server: the API does not expose versions or ETags, so a client can overwrite changes made after it last read a product.
+- Concurrent updates are detected only within the server: the API does not expose versions or ETags, so a client can overwrite changes made after it last read a resource.
 - No continuous integration workflow yet.
 ## License
 
