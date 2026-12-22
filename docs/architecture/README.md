@@ -10,10 +10,11 @@ Stock Manager is a single Spring Boot application backed by one PostgreSQL datab
 | `product` | Products, units, status |
 | `supplier` | Suppliers and their status |
 | `movement` | Stock entries and exits |
+| `report` | Read-only stock and movement reports |
 | `health` | Application and database health |
-| `common` | Error handling, OpenAPI configuration, quantity and text normalization |
+| `common` | Error handling, OpenAPI configuration, pagination, periods, quantity and text normalization |
 
-Dependencies between features point in one direction: `movement` depends on `product` and `supplier`, and `product` depends on `category`, never the opposite.
+Dependencies between features point in one direction: `report` depends on `product` and `movement`, `movement` depends on `product` and `supplier`, and `product` depends on `category`, never the opposite.
 
 ## Layers
 
@@ -69,6 +70,15 @@ sequenceDiagram
 ```
 
 Movements have no update or delete operation. A mistake is corrected with a new movement in the opposite direction.
+
+## Queries and reports
+
+- Lists use offset pagination with at most 100 items. Every order ends with the `id`, so records with equal values are neither repeated nor skipped between pages.
+- Optional filters are JPA specifications; only the informed ones reach the SQL.
+- Lists fetch the related records they return in the same query. Reports select only the reported columns and do not load entities.
+- Periods are half-open (`from` inclusive, `to` exclusive) and require an explicit offset, so results do not depend on the server time zone.
+- Quantities are totalled per product, never across products, because units differ.
+- `idx_stock_movements_created_at_id` supports the general history, and `idx_stock_movements_product_id_created_at` the history of a product.
 
 ## Data model
 

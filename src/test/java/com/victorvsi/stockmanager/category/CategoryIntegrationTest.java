@@ -32,8 +32,8 @@ class CategoryIntegrationTest extends AbstractIntegrationTest {
 
         mockMvc.perform(get("/api/v1/categories"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("Beverages"))
-                .andExpect(jsonPath("$[1].name").value("Snacks"));
+                .andExpect(jsonPath("$.items[0].name").value("Beverages"))
+                .andExpect(jsonPath("$.items[1].name").value("Snacks"));
     }
 
     @Test

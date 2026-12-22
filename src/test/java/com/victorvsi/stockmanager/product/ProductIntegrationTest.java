@@ -141,8 +141,8 @@ class ProductIntegrationTest extends AbstractIntegrationTest {
 
         mockMvc.perform(get("/api/v1/products"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].category.name").value("Beverages"));
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].category.name").value("Beverages"));
     }
 
     @Test

@@ -1,13 +1,15 @@
 package com.victorvsi.stockmanager.supplier.controller;
 
+import com.victorvsi.stockmanager.common.page.PageQuery;
+import com.victorvsi.stockmanager.common.page.PageResponse;
 import com.victorvsi.stockmanager.supplier.dto.SupplierRequest;
 import com.victorvsi.stockmanager.supplier.dto.SupplierResponse;
 import com.victorvsi.stockmanager.supplier.dto.SupplierStatusRequest;
 import com.victorvsi.stockmanager.supplier.service.SupplierService;
 import jakarta.validation.Valid;
 import java.net.URI;
-import java.util.List;
 import java.util.UUID;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -40,8 +42,8 @@ public class SupplierController {
     }
 
     @GetMapping
-    public List<SupplierResponse> findAll() {
-        return supplierService.findAll();
+    public PageResponse<SupplierResponse> findAll(@ParameterObject @Valid PageQuery page) {
+        return supplierService.findAll(page);
     }
 
     @GetMapping("/{id}")

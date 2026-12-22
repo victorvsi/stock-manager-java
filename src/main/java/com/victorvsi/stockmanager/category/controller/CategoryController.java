@@ -3,10 +3,12 @@ package com.victorvsi.stockmanager.category.controller;
 import com.victorvsi.stockmanager.category.dto.CategoryRequest;
 import com.victorvsi.stockmanager.category.dto.CategoryResponse;
 import com.victorvsi.stockmanager.category.service.CategoryService;
+import com.victorvsi.stockmanager.common.page.PageQuery;
+import com.victorvsi.stockmanager.common.page.PageResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
-import java.util.List;
 import java.util.UUID;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -41,8 +43,8 @@ public class CategoryController {
     }
 
     @GetMapping
-    public List<CategoryResponse> findAll() {
-        return categoryService.findAll();
+    public PageResponse<CategoryResponse> findAll(@ParameterObject @Valid PageQuery page) {
+        return categoryService.findAll(page);
     }
 
     @GetMapping("/{id}")
