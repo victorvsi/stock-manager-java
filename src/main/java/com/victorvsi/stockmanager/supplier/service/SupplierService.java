@@ -75,7 +75,6 @@ public class SupplierService {
         return supplierRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Supplier", id));
     }
 
-    // Same document typed with or without punctuation must match the unique constraint.
     private static String normalizeDocument(String document) {
         if (document == null) {
             return null;

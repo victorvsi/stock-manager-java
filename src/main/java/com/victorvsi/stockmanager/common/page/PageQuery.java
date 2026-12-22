@@ -28,7 +28,6 @@ public record PageQuery(
         return PageRequest.of(page, size, Sort.by(direction, property).and(Sort.by(direction, "id")));
     }
 
-    /** For queries that define their own order. */
     public Pageable unsorted() {
         return PageRequest.of(page, size);
     }

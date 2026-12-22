@@ -5,6 +5,7 @@ import com.victorvsi.stockmanager.category.dto.CategoryResponse;
 import com.victorvsi.stockmanager.category.service.CategoryService;
 import com.victorvsi.stockmanager.common.page.PageQuery;
 import com.victorvsi.stockmanager.common.page.PageResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
+@Tag(name = "Categories")
 @RequestMapping("/api/v1/categories")
 public class CategoryController {
 
@@ -33,6 +35,7 @@ public class CategoryController {
     }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public ResponseEntity<CategoryResponse> create(@Valid @RequestBody CategoryRequest request) {
         CategoryResponse created = categoryService.create(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()

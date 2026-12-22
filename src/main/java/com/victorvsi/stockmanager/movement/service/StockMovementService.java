@@ -61,7 +61,6 @@ public class StockMovementService {
                 .orElseThrow(() -> new ResourceNotFoundException("Stock movement", id));
     }
 
-    /** {@code productId} may be {@code null} to include every product. */
     public PageResponse<StockMovementResponse> findAll(
             UUID productId, StockMovementFilter filter, PeriodQuery period, PageQuery page) {
         return PageResponse.from(

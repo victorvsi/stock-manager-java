@@ -1,6 +1,7 @@
 package com.victorvsi.stockmanager.health;
 
 import com.victorvsi.stockmanager.health.HealthResponse.Status;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.sql.Connection;
 import java.sql.SQLException;
 import javax.sql.DataSource;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = "Health")
 @RequestMapping("/api/v1/health")
 public class HealthController {
 
@@ -37,7 +39,6 @@ public class HealthController {
         try (Connection connection = dataSource.getConnection()) {
             return connection.isValid(DATABASE_TIMEOUT_SECONDS);
         } catch (SQLException e) {
-            // Connection details stay in the log, never in the response.
             log.warn("Database health check failed: {}", e.getMessage());
             return false;
         }

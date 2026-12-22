@@ -7,6 +7,7 @@ import com.victorvsi.stockmanager.report.dto.LowStockItem;
 import com.victorvsi.stockmanager.report.dto.ProductMovementTotals;
 import com.victorvsi.stockmanager.report.dto.StockSummaryResponse;
 import com.victorvsi.stockmanager.report.service.ReportService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = "Reports")
 @RequestMapping("/api/v1/reports")
 public class ReportController {
 
