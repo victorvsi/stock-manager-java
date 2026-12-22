@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: stock-manager
+  config:
+    # Same file as Docker Compose; environment variables take precedence.
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${POSTGRES_DB:stock_manager}
+    username: ${POSTGRES_USER:stock_manager}
+    password: ${POSTGRES_PASSWORD}
+    hikari:
+      # Fail fast when the database is down (default: 30 s).
+      connection-timeout: 5000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8080}
+
+logging:
+  level:
+    root: INFO
+    com.victorvsi.stockmanager: INFO

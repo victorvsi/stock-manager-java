@@ -10,3 +10,12 @@ Thumbs.db
 .idea/
 
 *.log
+
+# Maven
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+*.iml
