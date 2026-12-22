@@ -30,8 +30,7 @@ public class HealthController {
         if (isDatabaseReachable()) {
             return ResponseEntity.ok(new HealthResponse(Status.UP, Status.UP));
         }
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(new HealthResponse(Status.DOWN, Status.DOWN));
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new HealthResponse(Status.DOWN, Status.DOWN));
     }
 
     private boolean isDatabaseReachable() {

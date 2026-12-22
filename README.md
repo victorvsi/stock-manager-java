@@ -44,7 +44,7 @@ The API covers categories, products, suppliers, stock movements, stock queries a
 | Framework | Spring Boot 4.2 (Spring Web MVC, Spring Data JPA, Bean Validation) |
 | API documentation | springdoc-openapi 3.3 |
 | Database | PostgreSQL 18, Flyway |
-| Build | Maven (wrapper) |
+| Build | Maven (wrapper), Spotless, JaCoCo |
 | Infrastructure | Docker Compose |
 | Testing | JUnit 5, Mockito, Testcontainers |
 
@@ -89,6 +89,9 @@ Variables are read from the environment or from `.env` in the project root.
 | `DB_HOST` | Database host used by the application | No | `localhost` |
 | `DB_PORT` | Database port, published by Compose on `127.0.0.1` | No | `5432` |
 | `SERVER_PORT` | HTTP port of the application | No | `8080` |
+| `SPRING_PROFILES_ACTIVE` | `prod` for the production profile | No | none |
+
+The `prod` profile writes logs as JSON, disables the OpenAPI document and Swagger UI, and also requires `DB_HOST`, `POSTGRES_DB` and `POSTGRES_USER`.
 
 ## Usage
 
@@ -191,7 +194,7 @@ SKUs are stored in uppercase and compared without regard to case. Units: `UN`, `
 | Controller tests (`@WebMvcTest`) | Request validation, status codes and Problem Details responses |
 | Integration tests (Testcontainers) | Full application against PostgreSQL 18: migrations, constraints, query counts, rollback and simultaneous stock exits |
 
-Docker must be running for the integration tests.
+Docker must be running for the integration tests. The build also fails when the code is not formatted or when line or branch coverage is below 80%.
 
 ## Project structure
 
@@ -229,21 +232,27 @@ compose.yaml           Local PostgreSQL
 - [x] Stock entries and exits with transactional balance updates and concurrency control
 - [x] Stock queries, low-stock detection and reports
 - [x] Pagination and filters
-- [ ] Code formatting, coverage and CI
+- [x] Code formatting, coverage check and production profile
+- [ ] Continuous integration
+- [ ] Authentication and authorization
 
 ## Known limitations
 
+- The API has no authentication or rate limiting.
 - Supplier documents are not validated against CPF or CNPJ check digits.
 - Product search scans the table; there is no text index.
 - The figures in the stock summary come from separate queries, so a movement registered at the same moment may appear in only some of them.
 - Concurrent updates are detected only within the server: the API does not expose versions or ETags, so a client can overwrite changes made after it last read a resource.
 - No continuous integration workflow yet.
+
 ## License
 
 Licensed under the [MIT License](LICENSE).
 
 ## Author
 
-**VictorVSI**
+<div align="center">
 
-[GitHub](https://github.com/victorvsi)
+[![VictorVSI on GitHub](https://img.shields.io/badge/GitHub-VictorVSI-0A84FF?logo=github&logoColor=white)](https://github.com/victorvsi)
+
+</div>

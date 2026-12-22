@@ -8,7 +8,9 @@ import org.springframework.data.domain.Sort;
 public record StockMovementFilter(
         MovementType type,
         UUID supplierId,
-        @Schema(defaultValue = "DESC", description = "Order by date") Sort.Direction direction) {
+
+        @Schema(defaultValue = "DESC", description = "Order by date")
+        Sort.Direction direction) {
 
     public StockMovementFilter {
         direction = direction == null ? Sort.Direction.DESC : direction;

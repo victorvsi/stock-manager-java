@@ -43,8 +43,8 @@ public class StockMovementService {
         Product product = lockProduct(request.productId());
         Supplier supplier = request.supplierId() == null ? null : lockActiveSupplier(request.supplierId());
         product.addStock(request.quantity());
-        return save(StockMovement.entry(
-                product, supplier, request.quantity(), TextNormalizer.required(request.reason())));
+        return save(
+                StockMovement.entry(product, supplier, request.quantity(), TextNormalizer.required(request.reason())));
     }
 
     @Transactional
@@ -84,9 +84,7 @@ public class StockMovementService {
     }
 
     private Product lockProduct(UUID id) {
-        return productRepository
-                .findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Product", id));
+        return productRepository.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Product", id));
     }
 
     private Supplier lockActiveSupplier(UUID id) {

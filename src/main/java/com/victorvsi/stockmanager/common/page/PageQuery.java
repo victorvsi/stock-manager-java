@@ -8,7 +8,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 public record PageQuery(
-        @Schema(defaultValue = "0", description = "Zero-based page number") @Min(0) @Max(MAX_PAGE) Integer page,
+        @Schema(defaultValue = "0", description = "Zero-based page number") @Min(0) @Max(MAX_PAGE)
+        Integer page,
+
         @Schema(defaultValue = "20") @Min(1) @Max(MAX_SIZE) Integer size) {
 
     // Keeps page * size within the int offset supported by JPA.

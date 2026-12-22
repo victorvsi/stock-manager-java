@@ -54,8 +54,7 @@ public class StockMovement {
 
     protected StockMovement() {}
 
-    private StockMovement(
-            Product product, Supplier supplier, MovementType type, BigDecimal quantity, String reason) {
+    private StockMovement(Product product, Supplier supplier, MovementType type, BigDecimal quantity, String reason) {
         this.product = product;
         this.supplier = supplier;
         this.type = type;

@@ -99,8 +99,7 @@ class SupplierControllerTest {
 
         postSupplier("""
                         {"name": "Acme", "email": "%s"}
-                        """.formatted(email))
-                .andExpect(status().isCreated());
+                        """.formatted(email)).andExpect(status().isCreated());
     }
 
     @Test
@@ -144,8 +143,7 @@ class SupplierControllerTest {
 
         postSupplier("""
                         {"name": "Acme", "document": "12345678000190"}
-                        """)
-                .andExpect(status().isConflict());
+                        """).andExpect(status().isConflict());
     }
 
     @Test
@@ -163,13 +161,13 @@ class SupplierControllerTest {
 
     @Test
     void suppliersCannotBeDeleted() throws Exception {
-        mockMvc.perform(delete("/api/v1/suppliers/{id}", UUID.randomUUID()))
-                .andExpect(status().isMethodNotAllowed());
+        mockMvc.perform(delete("/api/v1/suppliers/{id}", UUID.randomUUID())).andExpect(status().isMethodNotAllowed());
     }
 
     private ResultActions postSupplier(String body) throws Exception {
-        return mockMvc.perform(
-                post("/api/v1/suppliers").contentType(MediaType.APPLICATION_JSON).content(body));
+        return mockMvc.perform(post("/api/v1/suppliers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 
     private SupplierResponse response(UUID id, boolean active) {

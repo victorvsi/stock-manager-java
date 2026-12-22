@@ -18,18 +18,23 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 public record ProductRequest(
-        @NotBlank @Size(max = 150) @Pattern(regexp = REQUIRED_TEXT, message = REQUIRED_TEXT_MESSAGE) String name,
-        @Size(max = 500) @Pattern(regexp = OPTIONAL_TEXT, message = OPTIONAL_TEXT_MESSAGE) String description,
+        @NotBlank @Size(max = 150) @Pattern(regexp = REQUIRED_TEXT, message = REQUIRED_TEXT_MESSAGE)
+        String name,
+
+        @Size(max = 500) @Pattern(regexp = OPTIONAL_TEXT, message = OPTIONAL_TEXT_MESSAGE)
+        String description,
+
         @NotBlank
-                @Size(max = 50)
-                @Pattern(
-                        regexp = "^\\s*[A-Za-z0-9._-]+\\s*$",
-                        message = "must contain only letters, digits, '.', '_' or '-'")
-                String sku,
+        @Size(max = 50)
+        @Pattern(regexp = "^\\s*[A-Za-z0-9._-]+\\s*$", message = "must contain only letters, digits, '.', '_' or '-'")
+        String sku,
+
         @NotNull Unit unit,
+
         @NotNull
-                @DecimalMin("0")
-                @DecimalMax(Quantities.MAX_VALUE)
-                @Digits(integer = Quantities.INTEGER_DIGITS, fraction = Quantities.SCALE)
-                BigDecimal minimumStock,
+        @DecimalMin("0")
+        @DecimalMax(Quantities.MAX_VALUE)
+        @Digits(integer = Quantities.INTEGER_DIGITS, fraction = Quantities.SCALE)
+        BigDecimal minimumStock,
+
         @NotNull UUID categoryId) {}

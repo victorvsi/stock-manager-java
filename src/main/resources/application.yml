@@ -29,6 +29,11 @@ spring:
       enum:
         # Rejects ordinals such as "unit": 1, which would otherwise map to the second constant.
         fail-on-numbers-for-enums: true
+  mvc:
+    formcontent:
+      filter:
+        # Reads whole form bodies into memory before RequestBodyLimitFilter; the API accepts only JSON.
+        enabled: false
   web:
     # Messages must not depend on the server locale or on Accept-Language.
     locale: en
@@ -36,6 +41,9 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  tomcat:
+    # Longest wait for more request data (default: 60 s).
+    connection-timeout: 10s
 
 logging:
   level:

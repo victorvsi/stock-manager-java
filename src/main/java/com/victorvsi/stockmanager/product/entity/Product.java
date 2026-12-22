@@ -72,8 +72,7 @@ public class Product {
 
     protected Product() {}
 
-    public Product(
-            String name, String description, String sku, Unit unit, BigDecimal minimumStock, Category category) {
+    public Product(String name, String description, String sku, Unit unit, BigDecimal minimumStock, Category category) {
         this.name = name;
         this.description = description;
         this.sku = sku;

@@ -78,8 +78,7 @@ class ProductControllerTest {
         postProduct("{}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[*].field")
-                        .value(containsInAnyOrder(
-                                "categoryId", "minimumStock", "name", "sku", "unit")));
+                        .value(containsInAnyOrder("categoryId", "minimumStock", "name", "sku", "unit")));
     }
 
     @Test
@@ -110,7 +109,8 @@ class ProductControllerTest {
 
     @Test
     void createRejectsNullCharacterInDescription() throws Exception {
-        postProduct(validBody().replace("\"name\": \"Cola 350 ml\",", "\"name\": \"Cola\", \"description\": \"a\\u0000b\","))
+        postProduct(validBody()
+                        .replace("\"name\": \"Cola 350 ml\",", "\"name\": \"Cola\", \"description\": \"a\\u0000b\","))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("description"));
     }

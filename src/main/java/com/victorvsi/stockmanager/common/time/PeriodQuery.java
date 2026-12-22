@@ -5,8 +5,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 
 public record PeriodQuery(
-        @Schema(description = "Inclusive start, with offset", example = "2026-12-01T00:00:00-03:00") Instant from,
-        @Schema(description = "Exclusive end, with offset", example = "2027-01-01T00:00:00-03:00") Instant to) {
+        @Schema(description = "Inclusive start, with offset", example = "2026-12-01T00:00:00-03:00")
+        Instant from,
+
+        @Schema(description = "Exclusive end, with offset", example = "2027-01-01T00:00:00-03:00")
+        Instant to) {
 
     // Bounds supported by the PostgreSQL timestamptz type; Instant accepts wider values.
     private static final Instant MIN = Instant.EPOCH;

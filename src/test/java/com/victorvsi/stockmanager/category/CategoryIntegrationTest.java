@@ -42,8 +42,7 @@ class CategoryIntegrationTest extends AbstractIntegrationTest {
 
         postJson("/api/v1/categories", """
                         {"name": "BEVERAGES"}
-                        """)
-                .andExpect(status().isConflict());
+                        """).andExpect(status().isConflict());
     }
 
     @Test
@@ -80,8 +79,7 @@ class CategoryIntegrationTest extends AbstractIntegrationTest {
         String id = createCategory("Beverages");
         postJson("/api/v1/products", """
                         {"name": "Cola", "sku": "COLA", "unit": "UN", "minimumStock": 0, "categoryId": "%s"}
-                        """.formatted(id))
-                .andExpect(status().isCreated());
+                        """.formatted(id)).andExpect(status().isCreated());
 
         mockMvc.perform(delete("/api/v1/categories/{id}", id))
                 .andExpect(status().isConflict())
