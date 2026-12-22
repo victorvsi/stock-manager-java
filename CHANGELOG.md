@@ -13,5 +13,7 @@
 - Movement history with filters by type, supplier, product and period.
 - Low-stock query and reports: summary, shortages and movement totals per product.
 - Pagination of all lists; product search, filters and sort.
+- Production profile with JSON logs and without Swagger UI.
+- 64 KiB limit for request bodies.
 - Problem Details (RFC 9457) error responses with field-level validation messages.
 - OpenAPI document at `/v3/api-docs` and Swagger UI.

@@ -66,4 +66,14 @@ Integration tests need a running Docker engine. Testcontainers starts and remove
 
 Mockito is loaded as a Java agent by Surefire, configured in `pom.xml`.
 
+## Formatting and coverage
+
+`verify` checks both; `spotless:apply` formats the code with Palantir Java Format.
+
+```powershell
+.\mvnw.cmd spotless:apply
+```
+
+JaCoCo writes the coverage report to `target/site/jacoco/index.html`. The build fails when total line or branch coverage is below 80%.
+
 [Back to README](../../README.md)

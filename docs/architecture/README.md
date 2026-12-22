@@ -12,7 +12,7 @@ Stock Manager is a single Spring Boot application backed by one PostgreSQL datab
 | `movement` | Stock entries and exits |
 | `report` | Read-only stock and movement reports |
 | `health` | Application and database health |
-| `common` | Error handling, OpenAPI configuration, pagination, periods, quantity and text normalization |
+| `common` | Error handling, OpenAPI configuration, request body limit, pagination, periods, quantity and text normalization |
 
 Dependencies between features point in one direction: `report` depends on `product` and `movement`, `movement` depends on `product` and `supplier`, and `product` depends on `category`, never the opposite.
 
@@ -164,6 +164,7 @@ Quantities use `NUMERIC(12,3)` and `BigDecimal` ([ADR 0003](../adr/0003-store-qu
 | `404` | Resource in the path, or a referenced category, does not exist |
 | `405` | Method not supported by the resource, such as `DELETE` on a supplier |
 | `409` | Business rule violation, concurrent modification of the same product or supplier, or a database constraint rejected a concurrent write |
+| `413` | Request body larger than 64 KiB |
 | `500` | Unexpected error; details are logged, never returned |
 
 Validation errors list each invalid field:
@@ -180,5 +181,20 @@ Validation errors list each invalid field:
 ```
 
 Messages are always in English: the locale is fixed and does not follow `Accept-Language`.
+
+## HTTP limits
+
+| Limit | Value | Defined in |
+|---|---|---|
+| Request body | 64 KiB, also for chunked requests | `RequestBodyLimitFilter` |
+| Idle time while receiving a request | 10 s | `server.tomcat.connection-timeout` |
+| Page size | 100 items | `PageQuery` |
+
+## Profiles
+
+| Profile | Logs | OpenAPI and Swagger UI | Database variables |
+|---|---|---|---|
+| default | Text | Enabled | Local defaults, except the password |
+| `prod` | JSON in Elastic Common Schema format | Disabled | No defaults, except the port |
 
 [Back to README](../../README.md)
