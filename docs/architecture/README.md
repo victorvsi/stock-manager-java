@@ -9,10 +9,11 @@ Stock Manager is a single Spring Boot application backed by one PostgreSQL datab
 | `category` | Product categories |
 | `product` | Products, units, status |
 | `supplier` | Suppliers and their status |
+| `movement` | Stock entries and exits |
 | `health` | Application and database health |
 | `common` | Error handling, OpenAPI configuration, quantity and text normalization |
 
-Dependencies between features point in one direction: `product` depends on `category`, never the opposite.
+Dependencies between features point in one direction: `movement` depends on `product` and `supplier`, and `product` depends on `category`, never the opposite.
 
 ## Layers
 
@@ -48,6 +49,27 @@ sequenceDiagram
     Ctl-->>C: 201 Created + Location
 ```
 
+## Stock movements
+
+Each movement is one transaction. The product row stays locked from the first read until the commit, so simultaneous movements of the same product are applied one at a time ([ADR 0004](../adr/0004-lock-the-product-row-during-stock-movements.md)).
+
+```mermaid
+sequenceDiagram
+    participant A as Exit of 7
+    participant DB as Product (stock 10)
+    participant B as Exit of 7
+
+    A->>DB: SELECT ... FOR UPDATE
+    B->>DB: SELECT ... FOR UPDATE
+    Note over B,DB: waits for the lock
+    A->>DB: UPDATE stock = 3, INSERT movement
+    A->>DB: COMMIT
+    DB-->>B: stock 3
+    Note over B: 409 Insufficient stock, rollback
+```
+
+Movements have no update or delete operation. A mistake is corrected with a new movement in the opposite direction.
+
 ## Data model
 
 The schema is created only by Flyway migrations in `src/main/resources/db/migration`. Hibernate validates the entities against it at startup.
@@ -55,6 +77,8 @@ The schema is created only by Flyway migrations in `src/main/resources/db/migrat
 ```mermaid
 erDiagram
     categories ||--o{ products : "classifies"
+    products ||--o{ stock_movements : "has history"
+    suppliers |o--o{ stock_movements : "supplies entries"
 
     categories {
         uuid id PK
@@ -79,6 +103,16 @@ erDiagram
         timestamptz updated_at
     }
 
+    stock_movements {
+        uuid id PK
+        uuid product_id FK "ON DELETE RESTRICT"
+        uuid supplier_id FK "optional, entries only, ON DELETE RESTRICT"
+        varchar(10) type "ENTRY EXIT"
+        numeric quantity "(12,3), > 0"
+        varchar(255) reason
+        timestamptz created_at
+    }
+
     suppliers {
         uuid id PK
         varchar(150) name
@@ -100,7 +134,11 @@ Rules are enforced in the service, for clear error messages, and again in the da
 | Unique category name, ignoring case | `existsByNameIgnoreCase` check | unique index on `lower(name)` |
 | Unique supplier document, when present | `existsByDocument` check | `uk_suppliers_document` |
 | Category in use cannot be deleted | `hasProducts` check | foreign key with `ON DELETE RESTRICT` |
-| Non-negative stock | not changeable through the API | `ck_products_current_stock_non_negative` |
+| Product with movements cannot be deleted | `hasMovements` check | foreign key with `ON DELETE RESTRICT` |
+| Unit cannot change after the first movement | `hasMovements` check | none; the `version` check covers concurrent movements |
+| Inactive supplier rejected on entries | status check under a shared row lock | none |
+| Non-negative stock | `Product.removeStock` under a row lock | `ck_products_current_stock_non_negative` |
+| Positive movement quantity | request validation and `Product` | `ck_stock_movements_quantity_positive` |
 
 Hibernate writes every column on update. The `version` column of products and suppliers makes a write based on stale data fail instead of overwriting a concurrent change, including the stock balance.
 

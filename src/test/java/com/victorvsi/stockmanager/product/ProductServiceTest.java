@@ -141,6 +141,30 @@ class ProductServiceTest {
     }
 
     @Test
+    void deleteRejectsProductWithMovements() {
+        UUID id = UUID.randomUUID();
+        given(productRepository.findById(id)).willReturn(Optional.of(product()));
+        given(productRepository.hasMovements(id)).willReturn(true);
+
+        assertThatThrownBy(() -> productService.delete(id))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("movements");
+        verify(productRepository, never()).delete(any());
+    }
+
+    @Test
+    void updateRejectsUnitChangeWhenProductHasMovements() {
+        UUID id = UUID.randomUUID();
+        given(productRepository.findById(id)).willReturn(Optional.of(product()));
+        given(productRepository.hasMovements(id)).willReturn(true);
+
+        assertThatThrownBy(() -> productService.update(
+                        id, new ProductRequest("Cola", null, "COLA-350", Unit.L, BigDecimal.ONE, CATEGORY_ID)))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("Unit");
+    }
+
+    @Test
     void deleteThrowsWhenProductDoesNotExist() {
         UUID id = UUID.randomUUID();
         given(productRepository.findById(id)).willReturn(Optional.empty());
